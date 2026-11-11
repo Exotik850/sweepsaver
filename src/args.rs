@@ -13,7 +13,7 @@ pub struct Args {
 }
 
 fn parse_delay(delay: &str) -> Result<std::time::Duration, String> {
-    let mut chars = delay.chars();
+    let chars = delay.chars();
     let mut number_str = String::new();
 
     for c in chars {

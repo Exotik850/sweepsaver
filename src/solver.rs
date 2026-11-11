@@ -32,9 +32,10 @@ impl Game {
         let mut count = 0;
         do_3x3_area(pos, self.width(), self.height(), |p| {
             if let Some(solver_tile) = self.get_solver_tile(p)
-                && predicate(solver_tile) {
-                    count += 1;
-                }
+                && predicate(solver_tile)
+            {
+                count += 1;
+            }
         });
         count
     }
@@ -75,7 +76,7 @@ impl SolverMove {
         match self {
             SolverMove::Reveal(pos) => {
                 let res = game.reveal(pos);
-                Some(res.is_some_and(|r| r.is_err()))  
+                Some(res.is_some_and(|r| r.is_err()))
             }
             SolverMove::Flag(pos) => {
                 game.flag(pos);
@@ -90,18 +91,23 @@ impl MineSolver {
         MineSolver
     }
 
+    fn random_pos(&self, game: &Game) -> Option<Pos> {
+        let w = game.width();
+        let h = game.height();
+        if w == 0 || h == 0 {
+            return None;
+        }
+        let i = fastrand::usize(..w as usize * h as usize);
+        let x = (i % w as usize) as u16;
+        let y = (i / w as usize) as u16;
+        Some(Pos::new(x, y))
+    }
+
     pub fn next_move(&self, game: &Game) -> Option<SolverMove> {
         let mut best = None;
         game.for_each_solver_tile(|pos, solver_tile| {
             // if there are more hidden tiles around a revealed tile than the number of mines it indicates, we can reveal one of the hidden tiles
             let SolverTile::Revealed(count) = solver_tile else {
-                let revealed = game.revealed_around(pos);
-                if revealed > 0 {
-                    return;
-                }
-                if best.is_none() {
-                    best = Some(SolverMove::Flag(pos));
-                }
                 return;
             };
             let hidden_count = game.hidden_around(pos);
@@ -124,6 +130,6 @@ impl MineSolver {
                 }
             }
         });
-        best
+        best.or_else(|| self.random_pos(game).map(SolverMove::Reveal))
     }
 }
