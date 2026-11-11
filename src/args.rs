@@ -10,6 +10,8 @@ pub struct Args {
     pub screensaver: bool,
     #[clap(short, long, default_value = "10m", value_parser = parse_delay)]
     pub delay: std::time::Duration,
+    #[clap(long, default_value = "3s", value_parser = parse_delay)]
+    pub reset_delay: std::time::Duration,
 }
 
 fn parse_delay(delay: &str) -> Result<std::time::Duration, String> {

@@ -64,7 +64,9 @@ impl From<Tile> for SolverTile {
     }
 }
 
-pub struct MineSolver;
+pub struct MineSolver {
+    buffer: Vec<SolverMove>,
+}
 
 pub enum SolverMove {
     Reveal(Pos),
@@ -88,7 +90,9 @@ impl SolverMove {
 
 impl MineSolver {
     pub fn new() -> Self {
-        MineSolver
+        MineSolver {
+            buffer: Vec::with_capacity(100),
+        }
     }
 
     fn random_pos(&self, game: &Game) -> Option<Pos> {
@@ -103,8 +107,8 @@ impl MineSolver {
         Some(Pos::new(x, y))
     }
 
-    pub fn next_move(&self, game: &Game) -> Option<SolverMove> {
-        let mut best = None;
+    pub fn next_move(&mut self, game: &Game) -> Option<SolverMove> {
+        self.buffer.clear();
         game.for_each_solver_tile(|pos, solver_tile| {
             // if there are more hidden tiles around a revealed tile than the number of mines it indicates, we can reveal one of the hidden tiles
             let SolverTile::Revealed(count) = solver_tile else {
@@ -117,19 +121,24 @@ impl MineSolver {
                     // All mines around this tile are flagged, we can reveal a hidden tile
                     do_3x3_area(pos, game.width(), game.height(), |p| {
                         if let Some(SolverTile::Hidden) = game.get_solver_tile(p) {
-                            best = Some(SolverMove::Reveal(p));
+                            self.buffer.push(SolverMove::Reveal(p));
                         }
                     });
                 } else if flagged_count + hidden_count == count {
                     // All hidden tiles around this tile are mines, we can flag a hidden tile
                     do_3x3_area(pos, game.width(), game.height(), |p| {
                         if let Some(SolverTile::Hidden) = game.get_solver_tile(p) {
-                            best = Some(SolverMove::Flag(p));
+                            self.buffer.push(SolverMove::Flag(p));
                         }
                     });
                 }
             }
         });
-        best.or_else(|| self.random_pos(game).map(SolverMove::Reveal))
+        if self.buffer.is_empty() {
+            self.random_pos(game).map(SolverMove::Reveal)
+        } else {
+            let idx = fastrand::usize(..self.buffer.len());
+            Some(self.buffer.remove(idx))
+        }
     }
 }

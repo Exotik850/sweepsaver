@@ -14,8 +14,8 @@ mod solver;
 struct AppState {
     mines: u16,
     game: Game,
-    solving: bool,
     game_over: bool,
+    solver: Option<MineSolver>,
 }
 
 impl AppState {
@@ -23,9 +23,18 @@ impl AppState {
         AppState {
             game: Game::new(width, height, mines),
             mines,
-            solving: screensaver,
+            solver: if screensaver {
+                Some(MineSolver::new())
+            } else {
+                None
+            },
             game_over: false,
         }
+    }
+
+    fn reset(&mut self) {
+        self.game = Game::new(self.game.width(), self.game.height(), self.mines);
+        self.game_over = false;
     }
 
     fn draw(&self, terminal: &mut Terminal<impl Backend>) {
@@ -35,18 +44,17 @@ impl AppState {
     }
 
     fn solver_step(&mut self, delay: Duration) {
-        if !self.solving || self.game_over {
-            return;
-        }
-        if let Some(mv) = MineSolver.next_move(&self.game) {
-            if let Some(go) = mv.apply(&mut self.game) {
-                self.game_over = go;
+        if let Some(solver) = &mut self.solver {
+            if self.game_over {
+                return;
             }
-        } else {
-            // No more moves to make, stop solving
-            self.solving = false;
+            if let Some(mv) = solver.next_move(&self.game) {
+                if let Some(go) = mv.apply(&mut self.game) {
+                    self.game_over = go;
+                }
+            }
+            std::thread::sleep(delay);
         }
-        std::thread::sleep(delay);
     }
 
     fn read_event(&mut self, terminal: &Terminal<impl Backend>) -> ControlFlow<()> {
@@ -61,11 +69,14 @@ impl AppState {
                         return ControlFlow::Break(());
                     }
                     KeyCode::Char('s' | 'S') => {
-                        self.solving = !self.solving;
+                        if self.solver.is_some() {
+                            self.solver = None;
+                        } else {
+                            self.solver = Some(MineSolver::new());
+                        }
                     }
                     KeyCode::Char('r' | 'R') => {
-                        self.game = Game::new(self.game.width(), self.game.height(), self.mines);
-                        self.game_over = false;
+                        self.reset();
                     }
                     _ => {}
                 }
@@ -128,6 +139,7 @@ fn main() {
         mines,
         screensaver,
         delay,
+        reset_delay,
     } = args::Args::parse();
 
     let mut terminal = ratatui::init();
@@ -136,13 +148,26 @@ fn main() {
         .expect("Failed to enable mouse capture");
 
     let mut state = AppState::new(width, height, mines, screensaver);
+    let mut won_time = None;
 
     loop {
         state.draw(&mut terminal);
         if event::poll(Duration::from_millis(25)).expect("Failed to read event")
-            && let ControlFlow::Break(()) = state.read_event(&terminal) {
-                break;
+            && let ControlFlow::Break(()) = state.read_event(&terminal)
+        {
+            break;
+        }
+        if state.game.winning() && won_time.is_none() {
+            won_time = Some(std::time::Instant::now());
+        }
+        if let Some(won_at) = won_time
+            && state.solver.is_some()
+        {
+            if std::time::Instant::now() - won_at > reset_delay {
+                state.reset();
+                won_time = None;
             }
+        }
         state.solver_step(delay);
     }
 
@@ -197,7 +222,7 @@ fn draw(frame: &mut Frame, state: &AppState) {
     let area = frame.area();
 
     // Render instructions at the bottom
-    let solver_instruction = if state.solving {
+    let solver_instruction = if state.solver.is_some() {
         Span::styled(
             "S: Toggle Solver",
             Style::default()
