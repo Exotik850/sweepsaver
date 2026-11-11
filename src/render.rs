@@ -6,14 +6,17 @@ use ratatui::widgets::Paragraph;
 
 use crate::game::{Game, Pos, Tile};
 
+const TILE_WIDTH: u16 = 2;
+const TILE_HEIGHT: u16 = 1;
+
 impl Game {
     pub fn render(&self, f: &mut Frame) {
         // Create a centered layout for the game board
         let area = f.area();
 
         // Calculate the game board size (2 chars wide per tile, 1 char tall per tile)
-        let game_width = self.width() * 2;
-        let game_height = self.height();
+        let game_width = self.width() * TILE_WIDTH;
+        let game_height = self.height() * TILE_HEIGHT;
 
         // Center the game board
         let vertical_chunks = Layout::default()
@@ -43,10 +46,10 @@ impl Game {
                 if let Some(tile) = self.get_tile(pos) {
                     // Create a frame that's offset by the game area position
                     let tile_area = Rect {
-                        x: game_area.x + x * 2,
-                        y: game_area.y + y,
-                        width: 2,
-                        height: 1,
+                        x: game_area.x + x * TILE_WIDTH,
+                        y: game_area.y + y * TILE_HEIGHT,
+                        width: TILE_WIDTH,
+                        height: TILE_HEIGHT,
                     };
 
                     let (symbol, style) = match tile {
@@ -61,7 +64,7 @@ impl Game {
                                 .add_modifier(Modifier::BOLD),
                         ),
                         Tile::HitMine => (
-                            "✸",
+                            "*",
                             Style::default()
                                 .fg(Color::Red)
                                 .bg(Color::DarkGray)
@@ -95,26 +98,13 @@ impl Game {
                 }
             }
         }
-
-        // Render instructions at the bottom
-        let instructions = Paragraph::new("Left Click: Reveal | Right Click: Flag | Q: Quit")
-            .style(Style::default().fg(Color::White))
-            .alignment(Alignment::Center);
-
-        let instruction_area = Rect {
-            x: 0,
-            y: area.height.saturating_sub(1),
-            width: area.width,
-            height: 1,
-        };
-        f.render_widget(instructions, instruction_area);
     }
 
     /// Convert screen coordinates to game position
     /// Returns None if the click is outside the game board
     pub fn screen_to_pos(&self, screen_x: u16, screen_y: u16, frame_area: Rect) -> Option<Pos> {
-        let game_width = self.width() * 2;
-        let game_height = self.height();
+        let game_width = self.width() * TILE_WIDTH;
+        let game_height = self.height() * TILE_HEIGHT;
 
         // Calculate the game board offset (centered)
         let offset_x = (frame_area.width.saturating_sub(game_width)) / 2;
@@ -129,8 +119,8 @@ impl Game {
         let relative_y = screen_y - offset_y;
 
         // Convert to tile position (each tile is 2 chars wide, 1 char tall)
-        let tile_x = relative_x / 2;
-        let tile_y = relative_y;
+        let tile_x = relative_x / TILE_WIDTH;
+        let tile_y = relative_y / TILE_HEIGHT;
 
         if tile_x < self.width() && tile_y < self.height() {
             Some(Pos::new(tile_x, tile_y))

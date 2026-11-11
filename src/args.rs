@@ -8,4 +8,26 @@ pub struct Args {
     pub mines: u16,
     #[clap(short, long, default_value_t = false)]
     pub screensaver: bool,
+    #[clap(short, long, default_value = "10m", value_parser = parse_delay)]
+    pub delay: std::time::Duration,
+}
+
+fn parse_delay(delay: &str) -> Result<std::time::Duration, String> {
+    let mut chars = delay.chars();
+    let mut number_str = String::new();
+
+    while let Some(c) = chars.next() {
+        if c.is_digit(10) {
+            number_str.push(c);
+        } else {
+            let number: u64 = number_str.parse().map_err(|_| "Invalid number in delay")?;
+            return match c {
+                's' => Ok(std::time::Duration::from_secs(number)),
+                'm' => Ok(std::time::Duration::from_millis(number)),
+                _ => Err("Invalid time unit in delay. Use 's' for seconds or 'm' for milliseconds.".to_string()),
+            };
+        }
+    }
+
+    Err("Delay string is empty or invalid".to_string())
 }

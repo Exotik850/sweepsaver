@@ -91,6 +91,7 @@ pub struct Game {
     width: u16,
     height: u16,
     tiles: Vec<Tile>,
+    first: bool,
 }
 
 impl Game {
@@ -113,6 +114,7 @@ impl Game {
             width,
             height,
             tiles,
+            first: true,
         }
     }
 
@@ -209,8 +211,21 @@ impl Game {
         }
         match tile {
             Tile::Hidden(is_mine) => {
+                // make sure the first click is never a mine
+                if self.first {
+                    self.first = false;
+                    if is_mine.is_mine() {
+                        // regenerate the board until the first click is not a mine
+                        *self = Self::new(
+                            self.width,
+                            self.height,
+                            self.tiles.iter().filter(|t| t.is_mine()).count() as u16,
+                        );
+                        return self.reveal(pos);
+                    }
+                }
+                
                 if is_mine.is_mine() {
-                    self.set_tile(pos, Tile::HitMine);
                     self.hit_mines();
                     Some(Err(()))
                 } else {
@@ -220,5 +235,11 @@ impl Game {
             }
             _ => Some(Ok(())),
         }
+    }
+
+    pub fn winning(&self) -> bool {
+        self.tiles
+            .iter()
+            .all(|tile| tile.is_revealed() || (tile.is_flagged() && tile.is_mine()))
     }
 }
