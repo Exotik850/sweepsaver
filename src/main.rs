@@ -139,11 +139,10 @@ fn main() {
 
     loop {
         state.draw(&mut terminal);
-        if event::poll(Duration::from_millis(25)).expect("Failed to read event") {
-            if let ControlFlow::Break(()) = state.read_event(&terminal) {
+        if event::poll(Duration::from_millis(25)).expect("Failed to read event")
+            && let ControlFlow::Break(()) = state.read_event(&terminal) {
                 break;
             }
-        }
         state.solver_step(delay);
     }
 

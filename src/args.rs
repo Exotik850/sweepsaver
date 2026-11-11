@@ -16,8 +16,8 @@ fn parse_delay(delay: &str) -> Result<std::time::Duration, String> {
     let mut chars = delay.chars();
     let mut number_str = String::new();
 
-    while let Some(c) = chars.next() {
-        if c.is_digit(10) {
+    for c in chars {
+        if c.is_ascii_digit() {
             number_str.push(c);
         } else {
             let number: u64 = number_str.parse().map_err(|_| "Invalid number in delay")?;

@@ -188,11 +188,10 @@ impl Game {
 
     fn hit_mines(&mut self) {
         self.tiles.iter_mut().for_each(|tile| {
-            if let Tile::Hidden(is_mine) = tile {
-                if is_mine.is_mine() {
+            if let Tile::Hidden(is_mine) = tile
+                && is_mine.is_mine() {
                     *tile = Tile::HitMine;
                 }
-            }
         });
     }
 

@@ -8,7 +8,7 @@ pub enum SolverTile {
 
 impl Game {
     pub fn get_solver_tile(&self, pos: Pos) -> Option<SolverTile> {
-        self.get_tile(pos).map(|tile| tile.into())
+        self.get_tile(pos).map(std::convert::Into::into)
     }
 
     pub fn for_each_solver_tile<F>(&self, mut f: F)
@@ -31,11 +31,10 @@ impl Game {
     {
         let mut count = 0;
         do_3x3_area(pos, self.width(), self.height(), |p| {
-            if let Some(solver_tile) = self.get_solver_tile(p) {
-                if predicate(solver_tile) {
+            if let Some(solver_tile) = self.get_solver_tile(p)
+                && predicate(solver_tile) {
                     count += 1;
                 }
-            }
         });
         count
     }
